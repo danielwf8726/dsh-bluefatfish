@@ -6,7 +6,7 @@
  *   - require()      基座模块（react / react/jsx-runtime / react-dom / cordis / …）
  *   - INLINE         构建期内联进来的背景图、贴纸、skin.css、theme.json
  *   - document       浏览器全局
- *   - ctx 上的服务   slots / theme / locale / timer
+ *   - ctx 上的服务   slots / theme / locale（timer 在 DSH 0.4.0 客户端 realm 已移除，本地 shim 替代）
  *
  * 和动态插件版本的唯一区别：
  *   1. styles.insert(css)  → 这里自带的 insertStyle（同一套 data-plugin 标签约定）
@@ -179,7 +179,11 @@ function HeroWhale() {
 function installWhaleLocale(ctx) {
   const locale = ctx.get('locale')
   if (locale === undefined) { console.error('[blue-fat-fish] locale 服务不可用'); return null }
-  const timer = ctx.get('timer')
+  /* DSH 0.4.0 起客户端 realm 不再提供 timer 远程服务，用原生定时器自建同形 disposer 接口 */
+  const timer = {
+    timeout: (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id) },
+    interval: (fn, ms) => { const id = setInterval(fn, ms); return () => clearInterval(id) },
+  }
   const pending = []
   let langDisposer = null
   let dictDisposer = null
@@ -349,4 +353,4 @@ function apply(ctx) {
   slots.inject('conversation.hero.brand.mark', () => slots.register({ name: 'conversation.hero.brand.mark' }, HeroWhale))
 }
 
-module.exports = { name: TAG_PLUGIN, inject: ['slots', 'theme', 'locale', 'timer'], apply }
+module.exports = { name: TAG_PLUGIN, inject: ['slots', 'theme', 'locale'], apply }
